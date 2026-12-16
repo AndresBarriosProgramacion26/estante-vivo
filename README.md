@@ -12,3 +12,7 @@ Prueba de restauración en navegador: `python tests/smoke.py` (Python con Playwr
 ## Historial y CSV
 
 Filtra por producto y por tipo. Los totales muestran entradas y salidas de todo el resultado. Se ven 12 al empezar y puedes mostrar más sin perder el filtro. **Descargar historial CSV** incluye todas las coincidencias, con fecha UTC, incluso las que aún no ves. El CSV es un reporte: para restaurar usa la copia JSON.
+
+## Editar un producto
+
+En **Inventario**, pulsa **Editar** en la fila para cambiar su nombre, ubicación o umbral. El código, las existencias y el historial no cambian; la alerta de reposición se recalcula. El historial conserva el código y muestra el nombre actual del producto. Si otra pestaña guardó cambios, recarga antes de volver a editar.
