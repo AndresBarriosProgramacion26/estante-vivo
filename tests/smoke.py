@@ -1,0 +1,92 @@
+"""End-to-end export/restore on a fresh local web origin."""
+import json
+import os
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+@contextmanager
+def serve():
+    root = Path(__file__).resolve().parents[1]
+    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+with serve() as url, sync_playwright() as playwright:
+    browser = playwright.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]
+    )
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    page.get_by_role("button", name="Cargar ejemplo").click()
+    page.locator("#pick").select_option("CIN-02")
+    page.get_by_label("Cantidad").fill("2")
+    page.get_by_role("button", name="Registrar movimiento").click()
+    expect(page.locator("#total")).to_have_text("4")
+    expect(page.locator("#moves")).to_have_text("1")
+    original = page.evaluate("localStorage.getItem('estante-vivo-v1')")
+    with page.expect_download() as result:
+        page.get_by_role("button", name="Descargar copia JSON").press("Enter")
+    copy = result.value.path().read_bytes()
+    assert result.value.suggested_filename.endswith(".json")
+    assert isinstance(json.loads(copy), dict)
+
+    page.get_by_label("Cantidad").fill("1")
+    page.get_by_role("button", name="Registrar movimiento").click()
+    expect(page.locator("#moves")).to_have_text("2")
+    newer = page.evaluate("localStorage.getItem('estante-vivo-v1')")
+    assert newer != original
+
+    file = page.locator('#restore-file')
+    file.set_input_files({"name": "inválido.json", "mimeType": "application/json", "buffer": b"{"})
+    expect(page.locator("#backup-error")).not_to_be_empty()
+    expect(page.locator("#moves")).to_have_text("2")
+    assert page.evaluate("localStorage.getItem('estante-vivo-v1')") == newer
+    file.set_input_files({"name": "copia.json", "mimeType": "application/json", "buffer": copy})
+    expect(page.get_by_role("dialog")).to_be_visible()
+    expect(page.get_by_role("button", name="Cancelar", exact=True)).to_be_focused()
+    page.get_by_role("button", name="Cancelar", exact=True).press("Enter")
+    assert page.evaluate("localStorage.getItem('estante-vivo-v1')") == newer
+    file.set_input_files({"name": "copia.json", "mimeType": "application/json", "buffer": copy})
+    page.get_by_role("button", name="Reemplazar inventario").press("Enter")
+    expect(page.locator("#backup-status")).to_contain_text("Copia restaurada")
+    expect(page.locator("#moves")).to_have_text("1")
+    assert json.loads(page.evaluate("localStorage.getItem('estante-vivo-v1')")) == json.loads(original)
+    page.reload()
+    expect(page.locator("#moves")).to_have_text("1")
+    expect(page.locator("#total")).to_have_text("4")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    file.set_input_files({"name": "copia.json", "mimeType": "application/json", "buffer": copy})
+    expect(page.get_by_role("dialog")).to_be_visible()
+    other = page.context.new_page()
+    other.goto(url)
+    other.locator("#pick").select_option("CIN-02")
+    other.get_by_label("Cantidad").fill("3")
+    other.get_by_role("button", name="Registrar movimiento").click()
+    expect(other.locator("#moves")).to_have_text("2")
+    other.close()
+    page.get_by_role("button", name="Reemplazar inventario").press("Enter")
+    expect(page.locator("#backup-error")).to_contain_text("otra pestaña")
+    page.reload()
+    expect(page.locator("#moves")).to_have_text("2")
+    page.set_viewport_size({"width": 1280, "height": 900})
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    assert not errors, errors
+    browser.close()
+    print("Estante Vivo: archivo real, rechazo, cancelación, restauración, historial y recarga")
