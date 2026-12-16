@@ -1,19 +1,54 @@
+import {historyReport,historyCsv} from './historial.mjs';
 import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup} from './inventario.mjs';
 const e=id=>document.getElementById(id);let state=blank();try{state=restore(localStorage)}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
+const historyPageSize=12;
+let historyLimit=historyPageSize;
+const units=new Intl.NumberFormat('es-CO');
+function report(){return historyReport(state.movements,e('history-sku').value,e('history-type').value);}
+function renderHistory(){
+ const {rows,entries,exits}=report();
+ const products=new Map(state.products.map(p=>[p.sku,p.name]));
+ const visible=rows.slice(0,historyLimit);
+ e('history').replaceChildren(...visible.map(m=>el('li',`${m.type==='entrada'?'Entrada':'Salida'} · ${m.quantity} u. · ${products.has(m.sku)?products.get(m.sku)+' · ':''}${m.sku} · ${new Date(m.at).toLocaleString('es-CO')}`)));
+ e('history-summary').textContent=`${rows.length} ${rows.length===1?'movimiento':'movimientos'} · ${units.format(entries)} u. de entrada · ${units.format(exits)} u. de salida`;
+ e('nomovement').hidden=!!rows.length;
+ e('nomovement').textContent=state.movements.length?'No hay movimientos con estos filtros.':'No hay movimientos registrados.';
+ e('history-more').hidden=visible.length>=rows.length;
+ e('history-download').disabled=!rows.length;
+ e('history-page').textContent=visible.length<rows.length?`Mostrando ${visible.length} de ${rows.length}`:'';
+}
 function render(){
  const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked});
  e('total').textContent=state.products.length;e('lows').textContent=state.products.filter(low).length;e('moves').textContent=state.movements.length;
  e('empty').hidden=!!rows.length;e('empty').textContent=state.products.length?'No hay productos con estos filtros.':'Registra un producto o carga el ejemplo.';e('stocktable').hidden=!rows.length;
  e('products').replaceChildren(...rows.map(p=>{const tr=el('tr',''),name=el('th',p.name),badge=el('span',low(p)?'Por reponer':'Suficiente',low(p)?'badge warn':'badge'),td=el('td','');name.scope='row';name.append(el('small',p.sku));td.append(badge);tr.append(name,el('td',p.location),el('td',`${p.stock} / mín. ${p.minimum}`),td);return tr;}));
  const current=e('pick').value;e('pick').replaceChildren(new Option('Selecciona un producto',''),...state.products.map(p=>new Option(`${p.sku} · ${p.name}`,p.sku)));if(state.products.some(p=>p.sku===current))e('pick').value=current;
- e('demo').hidden=!!state.products.length;e('movebtn').disabled=!state.products.length;e('nomovement').hidden=!!state.movements.length;
- e('history').replaceChildren(...state.movements.slice(0,12).map(m=>el('li',`${m.type==='entrada'?'Entrada':'Salida'} · ${m.quantity} u. · ${m.sku} · ${new Date(m.at).toLocaleString('es-CO')}`)));
+ e('demo').hidden=!!state.products.length;e('movebtn').disabled=!state.products.length;
+ const select=e('history-sku'),sku=select.value;
+ const options=new Map(state.products.map(p=>[p.sku,`${p.sku} · ${p.name}`]));
+ for(const m of state.movements)if(!options.has(m.sku))options.set(m.sku,m.sku);
+ select.replaceChildren(new Option('Todos los productos',''),...Array.from(options,([value,label])=>new Option(label,value)));
+ if(options.has(sku))select.value=sku;
+ else if(sku)historyLimit=historyPageSize;
+ renderHistory();
 }
 function commit(next,message){persist(localStorage,next);state=next;render();e('notice').textContent=message;}
 function submit(id,error,fn,message){e(id).addEventListener('submit',event=>{event.preventDefault();e(error).textContent='';try{commit(fn(state,Object.fromEntries(new FormData(event.currentTarget))),message);if(id==='product')event.currentTarget.reset();else event.currentTarget.elements.quantity.value='';}catch(err){e(error).textContent=err instanceof DOMException?'No se pudo guardar en este navegador.':err.message;}});}
 submit('product','producterror',addProduct,'Producto guardado.');submit('movement','moveerror',move,'Movimiento registrado.');
 e('search').addEventListener('input',render);e('only').addEventListener('change',render);e('demo').addEventListener('click',()=>{if(!state.products.length)try{commit(demo(),'Ejemplo cargado.');e('stock').focus();}catch{e('storageerror').textContent='No se pudo guardar el ejemplo.';}});render();
+
+for(const id of ['history-sku','history-type'])e(id).addEventListener('change',()=>{historyLimit=historyPageSize;renderHistory();});
+e('history-more').addEventListener('click',()=>{
+ const firstNew=historyLimit;historyLimit+=historyPageSize;renderHistory();
+ const row=e('history').children[firstNew];if(row){row.tabIndex=-1;row.focus();}
+});
+e('history-download').addEventListener('click',()=>{
+ const {rows}=report();if(!rows.length)return;
+ const url=URL.createObjectURL(new Blob([historyCsv(rows,state.products)],{type:'text/csv;charset=utf-8'}));
+ const link=el('a','');link.href=url;link.download='estante-vivo-movimientos.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ e('notice').textContent='Historial filtrado preparado para descargar.';
+});
 
 let pendingRestore=null, restoreAttempt=0;
 const dialog=e('restore-dialog'), fileInput=e('restore-file'), storageKey='estante-vivo-v1';
