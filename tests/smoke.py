@@ -1,4 +1,5 @@
 """End-to-end export/restore on a fresh local web origin."""
+import csv
 import json
 import os
 from contextlib import contextmanager
@@ -85,6 +86,28 @@ with serve() as url, sync_playwright() as playwright:
     expect(page.locator("#backup-error")).to_contain_text("otra pestaña")
     page.reload()
     expect(page.locator("#moves")).to_have_text("2")
+    export = page.get_by_role("button", name="Descargar historial CSV")
+    for _ in range(13):
+        page.locator("#pick").select_option("CAJ-01")
+        page.get_by_label("Cantidad").fill("1")
+        page.get_by_role("button", name="Registrar movimiento").click()
+    page.get_by_label("Filtrar historial por producto").select_option("CAJ-01")
+    expect(page.locator("#history-summary")).to_contain_text("13 u. de entrada")
+    expect(page.locator("#history li")).to_have_count(12)
+    with page.expect_download() as result:
+        export.press("Enter")
+    assert result.value.suggested_filename == "estante-vivo-movimientos.csv"
+    with result.value.path().open(encoding="utf-8-sig", newline="") as handle:
+        records = list(csv.DictReader(handle))
+    assert len(records) == 13 and all(row["Código"] == "CAJ-01" and row["Cantidad"] == "1" for row in records)
+    page.get_by_role("button", name="Mostrar 12 más").press("Enter")
+    expect(page.locator("#history li")).to_have_count(13)
+    expect(page.locator("#history li").last).to_be_focused()
+    page.get_by_label("Filtrar historial por tipo").select_option("salida")
+    expect(page.locator("#nomovement")).to_contain_text("con estos filtros")
+    expect(export).to_be_disabled()
+    expect(page.locator("#moves")).to_have_text("15")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert not errors, errors
