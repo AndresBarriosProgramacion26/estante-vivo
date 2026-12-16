@@ -1,0 +1,24 @@
+export const blank=()=>({products:[],movements:[]});
+const MAX=Number.MAX_SAFE_INTEGER;
+function count(v,min=0){const s=String(v??'').trim(),n=Number(s);if(!/^\d+$/.test(s)||!Number.isSafeInteger(n)||n<min)throw Error('Ingresa una cantidad entera válida.');return n;}
+export function addProduct(state,{sku,name,location,minimum,initial}){
+ sku=String(sku??'').trim().toUpperCase();name=String(name??'').trim();location=String(location??'').trim();
+ if(!sku||!name||!location||sku.length>24||name.length>70||location.length>32)throw Error('Revisa código, nombre y ubicación.');
+ if(state.products.some(p=>p.sku===sku))throw Error('Ya existe un producto con ese código.');
+ const product={sku,name,location,minimum:count(minimum),stock:count(initial)};
+ return {...state,products:[...state.products,product]};
+}
+export function move(state,{sku,type,quantity},at=new Date().toISOString()){
+ const p=state.products.find(x=>x.sku===sku);if(!p)throw Error('Elige un producto.');
+ if(!['entrada','salida'].includes(type))throw Error('Elige entrada o salida.');
+ const q=count(quantity,1),stock=p.stock+q*(type==='entrada'?1:-1);
+ if(stock<0)throw Error(`Solo hay ${p.stock} unidades disponibles.`);
+ if(stock>MAX)throw Error('Se supera el máximo de existencias.');
+ return {products:state.products.map(x=>x.sku===sku?{...x,stock}:x),movements:[{sku,type,quantity:q,at},...state.movements]};
+}
+export const low=p=>p.stock<=p.minimum;
+export function filterProducts(products,{query='',onlyLow=false}={}){const q=query.trim().toLocaleLowerCase('es');return products.filter(p=>(!onlyLow||low(p))&&[p.sku,p.name,p.location].some(s=>s.toLocaleLowerCase('es').includes(q)));}
+export function demo(){return [['CAJ-01','Caja kraft mediana','A · 01',5,24],['CIN-02','Cinta de papel','A · 02',6,4],['ETQ-03','Etiqueta blanca','B · 01',10,10],['SOB-04','Sobre acolchado','B · 02',4,0]].reduce((s,[sku,name,location,minimum,initial])=>addProduct(s,{sku,name,location,minimum,initial}),blank());}
+export function restore(storage,key='estante-vivo-v1'){const raw=storage.getItem(key);if(raw===null)return blank();const v=JSON.parse(raw);
+ if(!Array.isArray(v?.products)||!Array.isArray(v?.movements)||!v.products.every(p=>p&&['sku','name','location'].every(k=>typeof p[k]==='string')&&['stock','minimum'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0))||!v.movements.every(m=>m&&typeof m.sku==='string'&&['entrada','salida'].includes(m.type)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&Number.isFinite(Date.parse(m.at))))throw Error('No se pudo leer el inventario local.');return v;}
+export function persist(storage,state,key='estante-vivo-v1'){storage.setItem(key,JSON.stringify(state));}
