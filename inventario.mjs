@@ -22,3 +22,32 @@ export function demo(){return [['CAJ-01','Caja kraft mediana','A · 01',5,24],['
 export function restore(storage,key='estante-vivo-v1'){const raw=storage.getItem(key);if(raw===null)return blank();const v=JSON.parse(raw);
  if(!Array.isArray(v?.products)||!Array.isArray(v?.movements)||!v.products.every(p=>p&&['sku','name','location'].every(k=>typeof p[k]==='string')&&['stock','minimum'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0))||!v.movements.every(m=>m&&typeof m.sku==='string'&&['entrada','salida'].includes(m.type)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&Number.isFinite(Date.parse(m.at))))throw Error('No se pudo leer el inventario local.');return v;}
 export function persist(storage,state,key='estante-vivo-v1'){storage.setItem(key,JSON.stringify(state));}
+
+// The portable file has its own version; the localStorage record stays v1.
+export const backupLimit=2_000_000;
+const backupFormat='estante-vivo';
+const exact=(value,keys)=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.keys(value).length===keys.length&&keys.every(k=>Object.hasOwn(value,k));
+const field=(v,max)=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=max;
+const integer=(n,min=0)=>Number.isSafeInteger(n)&&n>=min;
+export function decodeBackup(text){
+ if(typeof text!=='string'||new TextEncoder().encode(text).length>backupLimit)throw Error('La copia supera el límite de 2 MB.');
+ let b;
+ try{b=JSON.parse(text);}catch{throw Error('El archivo no es JSON válido.');}
+ const state=b?.inventory;
+ if(!exact(b,['format','version','inventory'])||b.format!==backupFormat||b.version!==1||!exact(state,['products','movements'])||!Array.isArray(state.products)||!Array.isArray(state.movements))throw Error('El archivo no es una copia compatible de Estante Vivo (versión 1).');
+ const sku=new Set();
+ for(const p of state.products){
+  if(!exact(p,['sku','name','location','minimum','stock'])||!field(p.sku,24)||p.sku!==p.sku.toUpperCase()||sku.has(p.sku)||!field(p.name,70)||!field(p.location,32)||!integer(p.minimum)||!integer(p.stock))throw Error('La copia contiene un producto inválido o un código duplicado.');
+  sku.add(p.sku);
+ }
+ for(const m of state.movements){
+  const time=typeof m?.at==='string'&&Date.parse(m.at);
+  if(!exact(m,['sku','type','quantity','at'])||!sku.has(m.sku)||!['entrada','salida'].includes(m.type)||!integer(m.quantity,1)||!Number.isFinite(time)||new Date(time).toISOString()!==m.at)throw Error('La copia contiene un movimiento inválido o sin producto.');
+ }
+ return state;
+}
+export function encodeBackup(state){
+ const text=JSON.stringify({format:backupFormat,version:1,inventory:state});
+ decodeBackup(text);
+ return text;
+}
