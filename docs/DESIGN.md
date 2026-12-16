@@ -1,0 +1,4 @@
+# Estante Vivo: ficha de depósito
+Resumen → inventario con filtro → alta de producto → movimiento → historial. Etiquetas editoriales y campos de alto contraste: papel #f2ebdf, tinta #302018, acción #623322 y contorno de foco. Cada formulario tiene una acción principal; la muestra es secundaria y se oculta al haber datos. Estados: inventario vacío, filtro sin coincidencias, stock insuficiente, operación guardada y persistencia no disponible. Las cantidades no bajan de cero. En móvil la tabla se desplaza en su región.
+
+Hitos: modificación del umbral y trazabilidad completa; exportación/restauración local con validación; historial filtrable y paginado; navegación de teclado y lector de pantalla en Android. Referencia: [patrones de tabla Carbon](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines).
