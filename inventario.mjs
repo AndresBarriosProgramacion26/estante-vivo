@@ -51,3 +51,21 @@ export function encodeBackup(state){
  decodeBackup(text);
  return text;
 }
+
+export function editProduct(state,sku,{name,location,minimum}){
+ const index=state.products.findIndex(product=>product.sku===sku);
+ if(index===-1)throw Error('Ese producto ya no está en el inventario.');
+ name=String(name??'').trim();location=String(location??'').trim();
+ if(!name||!location||name.length>70||location.length>32)throw Error('Revisa nombre y ubicación.');
+ const updated={...state.products[index],name,location,minimum:count(minimum)};
+ return {...state,products:state.products.map((product,i)=>i===index?updated:product)};
+}
+
+// Refuse a stale edit rather than overwriting another tab's saved movements.
+export function saveProductEdit(storage,expected,sku,fields,key='estante-vivo-v1'){
+ const raw=storage.getItem(key);
+ if(raw!==expected)throw Error('El inventario cambió en otra pestaña. Recarga la página antes de editar.');
+ const current=restore({getItem:()=>raw},key),next=editProduct(current,sku,fields);
+ persist(storage,next,key);
+ return next;
+}
