@@ -1,5 +1,5 @@
 import {historyReport,historyCsv} from './historial.mjs';
-import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit} from './inventario.mjs';
+import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan} from './inventario.mjs';
 const e=id=>document.getElementById(id),storageKey='estante-vivo-v1';
 let state=blank(),loadedRaw;try{const raw=localStorage.getItem(storageKey);state=restore({getItem:()=>raw});loadedRaw=raw;}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
@@ -19,6 +19,19 @@ function renderHistory(){
  e('history-download').disabled=!rows.length;
  e('history-page').textContent=visible.length<rows.length?`Mostrando ${visible.length} de ${rows.length}`:'';
 }
+let replenishmentProducts;
+function renderReplenishment(){
+ if(replenishmentProducts===state.products)return;
+ replenishmentProducts=state.products;
+ const {rows,atThreshold,total}=replenishmentPlan(state.products);
+ const shortage=rows.length===0?'No faltan unidades para alcanzar los mínimos.':`${rows.length} ${rows.length===1?'referencia':'referencias'} · ${units.format(total)} u. por reponer.`;
+ e('replenishment-summary').textContent=state.products.length
+  ?[shortage,atThreshold?`${atThreshold} ${atThreshold===1?'referencia está':'referencias están'} justo en el umbral (la alerta sigue activa).`:''].filter(Boolean).join(' ')
+  :'Registra un producto o carga el ejemplo para calcular la reposición.';
+ const items=document.createDocumentFragment();
+ for(const p of rows)items.append(el('li',`${p.name} · ${p.sku} · ${p.location} · Faltan ${units.format(p.missing)} u. (${units.format(p.stock)} de ${units.format(p.minimum)}).`));
+ e('replenishment-rows').replaceChildren(items);
+}
 function render(){
  const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked});
  e('total').textContent=state.products.length;e('lows').textContent=state.products.filter(low).length;e('moves').textContent=state.movements.length;
@@ -33,6 +46,7 @@ function render(){
  if(options.has(sku))select.value=sku;
  else if(sku)historyLimit=historyPageSize;
  renderHistory();
+ renderReplenishment();
 }
 function adopt(next,message){state=next;loadedRaw=JSON.stringify(next);render();e('notice').textContent=message;}
 function commit(next,message){persist(localStorage,next);adopt(next,message);}

@@ -16,3 +16,7 @@ Filtra por producto y por tipo. Los totales muestran entradas y salidas de todo 
 ## Editar un producto
 
 En **Inventario**, pulsa **Editar** en la fila para cambiar su nombre, ubicación o umbral. El código, las existencias y el historial no cambian; la alerta de reposición se recalcula. El historial conserva el código y muestra el nombre actual del producto. Si otra pestaña guardó cambios, recarga antes de volver a editar.
+
+## Plan de reposición
+
+En **Inventario → Plan de reposición**, revisa cuántas unidades faltan para llegar al mínimo de cada referencia, ordenadas por la mayor diferencia. El total incluye todo el inventario, no solo las coincidencias de la búsqueda. Estar justo en el mínimo conserva la alerta, pero no suma unidades pendientes. El plan es informativo: no modifica existencias, registra movimientos ni envía pedidos.
