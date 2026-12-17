@@ -21,6 +21,8 @@ En **Inventario**, pulsa **Editar** en la fila para cambiar su nombre, ubicació
 
 En **Inventario → Plan de reposición**, revisa cuántas unidades faltan para llegar al mínimo de cada referencia, ordenadas por la mayor diferencia. El total incluye todo el inventario, no solo las coincidencias de la búsqueda. Estar justo en el mínimo conserva la alerta, pero no suma unidades pendientes. El plan es informativo: no modifica existencias, registra movimientos ni envía pedidos.
 
+Pulsa **Descargar plan CSV** para llevarte el código, el producto, la ubicación, el stock, el mínimo y las unidades faltantes, en el mismo orden de la lista. No se crea un archivo si no faltan unidades. Para conservar ceros iniciales en el código, importa esa columna como texto en tu hoja de cálculo. El CSV no se puede usar para restaurar.
+
 ## Existencias por ubicación
 
 En **Inventario → Existencias por ubicación**, consulta referencias, unidades y alertas de reposición de cada ubicación. Incluye el inventario completo sin importar los filtros. Las ubicaciones se agrupan por el mismo texto (con la misma ortografía y uso de mayúsculas) y el resumen se actualiza tras guardar movimientos, editar o restaurar datos.
