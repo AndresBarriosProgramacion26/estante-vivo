@@ -30,15 +30,20 @@ with serve() as url, sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]
     )
-    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context = browser.new_context(viewport={"width": int(os.getenv("VIEWPORT_WIDTH", "390")), "height": 900})
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url)
+    page.locator("#locations summary").press("Enter")
+    expect(page.locator("#location-summary")).to_contain_text("Aún no hay ubicaciones")
     page.locator("#replenishment summary").press("Enter")
     expect(page.locator("#replenishment-summary")).to_contain_text("Registra un producto")
     page.get_by_role("button", name="Cargar ejemplo").click()
     expect(page.locator("#replenishment-summary")).to_contain_text("2 referencias · 6 u.")
+    locations = page.locator("#location-rows li")
+    expect(locations).to_have_count(4)
+    expect(locations.filter(has_text="A · 02")).to_contain_text("4 u. · 1 por reponer")
     expect(page.locator("#replenishment-summary")).to_contain_text("1 referencia está justo")
     rows = page.locator("#replenishment-rows li")
     expect(rows).to_have_count(2)
@@ -48,6 +53,7 @@ with serve() as url, sync_playwright() as playwright:
     page.locator("#search").fill("sin coincidencias")
     expect(page.locator("#empty")).to_be_visible()
     expect(rows).to_have_count(2)
+    expect(locations).to_have_count(4)
     page.locator("#search").clear()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.locator("#pick").select_option("CIN-02")
@@ -58,6 +64,7 @@ with serve() as url, sync_playwright() as playwright:
     expect(page.locator("#replenishment-summary")).to_contain_text("1 referencia · 4 u.")
     expect(page.locator("#replenishment-summary")).to_contain_text("2 referencias están justo")
     expect(page.locator("#lows")).to_have_text("3")
+    expect(locations.filter(has_text="A · 02")).to_contain_text("6 u. · 1 por reponer")
     original = page.evaluate("localStorage.getItem('estante-vivo-v1')")
     with page.expect_download() as result:
         page.get_by_role("button", name="Descargar copia JSON").press("Enter")
@@ -137,6 +144,9 @@ with serve() as url, sync_playwright() as playwright:
     expect(editor).to_be_hidden()
     expect(edit_button).to_be_focused()
     expect(page.locator("#products")).to_contain_text("Caja editada")
+    page.locator("#locations summary").press("Enter")
+    expect(locations.filter(has_text="Pasillo 2")).to_contain_text("37 u. · 1 por reponer")
+    expect(locations.filter(has_text="A · 01")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     after_edit = json.loads(page.evaluate("localStorage.getItem('estante-vivo-v1')"))
     assert before_edit["movements"] == after_edit["movements"]
