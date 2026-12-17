@@ -210,6 +210,34 @@ with serve() as url, sync_playwright() as playwright:
     page.locator("#replenishment summary").press("Enter")
     expect(page.locator("#replenishment-summary")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    for width in (390, 1280):
+        plan = browser.new_page(viewport={"width": width, "height": 844})
+        plan.on("pageerror", lambda error: errors.append(str(error)))
+        plan.goto(url)
+        plan.locator("#replenishment summary").press("Enter")
+        download = plan.get_by_role("button", name="Descargar plan CSV")
+        expect(download).to_be_disabled()
+        plan.get_by_role("button", name="Cargar ejemplo").click()
+        plan.get_by_label("Buscar").fill("CAJ-01")
+        expect(plan.locator("#products tr")).to_have_count(1)
+        expect(plan.locator("#replenishment-rows li")).to_have_count(2)
+        before = plan.evaluate("localStorage.getItem('estante-vivo-v1')")
+        with plan.expect_download() as output:
+            download.press("Enter")
+        assert output.value.suggested_filename == "estante-vivo-reposicion.csv"
+        with output.value.path().open(encoding="utf-8-sig", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        assert [(r["Código"], r["Faltan"]) for r in records] == [("SOB-04", "4"), ("CIN-02", "2")]
+        assert list(records[0]) == ["Código", "Producto", "Ubicación", "Stock", "Mínimo", "Faltan"]
+        assert plan.evaluate("localStorage.getItem('estante-vivo-v1')") == before
+        for sku, amount in (("SOB-04", "4"), ("CIN-02", "2")):
+            plan.locator("#pick").select_option(sku)
+            plan.get_by_label("Cantidad").fill(amount)
+            plan.get_by_role("button", name="Registrar movimiento").press("Enter")
+        expect(download).to_be_disabled()
+        expect(plan.locator("#replenishment-summary")).to_contain_text("No faltan unidades")
+        assert plan.evaluate("document.documentElement.scrollWidth === innerWidth")
+        plan.close()
     assert not errors, errors
     browser.close()
-    print("Estante Vivo: archivo real, rechazo, cancelación, restauración, historial y recarga")
+    print("Estante Vivo: archivo real, rechazo, cancelación, restauración, historial, reposición CSV y recarga")
