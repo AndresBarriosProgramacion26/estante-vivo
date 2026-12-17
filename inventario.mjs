@@ -84,3 +84,17 @@ export function replenishmentPlan(products){
  rows.sort((a,b)=>b.missing-a.missing||(a.sku<b.sku?-1:a.sku>b.sku?1:0));
  return {rows,atThreshold,total};
 }
+
+// Group the full inventory, keeping totals exact beyond Number.MAX_SAFE_INTEGER.
+export function stockByLocation(products){
+ const groups=new Map(),order=new Intl.Collator('es-CO',{numeric:true});
+ for(const product of products){
+  const location=product.location.normalize('NFC');
+  if(!groups.has(location))groups.set(location,{location,references:0,units:0n,lowReferences:0});
+  const row=groups.get(location);
+  row.references++;
+  row.units+=BigInt(product.stock);
+  if(low(product))row.lowReferences++;
+ }
+ return [...groups.values()].sort((a,b)=>order.compare(a.location,b.location));
+}

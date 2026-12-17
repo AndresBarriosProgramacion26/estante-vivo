@@ -1,5 +1,5 @@
 import {historyReport,historyCsv} from './historial.mjs';
-import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan} from './inventario.mjs';
+import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,stockByLocation} from './inventario.mjs';
 const e=id=>document.getElementById(id),storageKey='estante-vivo-v1';
 let state=blank(),loadedRaw;try{const raw=localStorage.getItem(storageKey);state=restore({getItem:()=>raw});loadedRaw=raw;}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
@@ -32,6 +32,23 @@ function renderReplenishment(){
  for(const p of rows)items.append(el('li',`${p.name} · ${p.sku} · ${p.location} · Faltan ${units.format(p.missing)} u. (${units.format(p.stock)} de ${units.format(p.minimum)}).`));
  e('replenishment-rows').replaceChildren(items);
 }
+let locationProducts;
+function renderLocations(){
+ if(locationProducts===state.products)return;
+ locationProducts=state.products;
+ const rows=stockByLocation(state.products);
+ e('location-summary').textContent=rows.length
+  ?`${rows.length} ${rows.length===1?'ubicación registrada':'ubicaciones registradas'}.`
+  :'Aún no hay ubicaciones. Registra un producto o carga el ejemplo.';
+ const items=document.createDocumentFragment();
+ for(const row of rows){
+  const li=el('li','');
+  li.append(el('strong',row.location),document.createTextNode(
+   ` · ${row.references} ${row.references===1?'referencia':'referencias'} · ${units.format(row.units)} u. · ${row.lowReferences} por reponer`));
+  items.append(li);
+ }
+ e('location-rows').replaceChildren(items);
+}
 function render(){
  const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked});
  e('total').textContent=state.products.length;e('lows').textContent=state.products.filter(low).length;e('moves').textContent=state.movements.length;
@@ -47,6 +64,7 @@ function render(){
  else if(sku)historyLimit=historyPageSize;
  renderHistory();
  renderReplenishment();
+ renderLocations();
 }
 function adopt(next,message){state=next;loadedRaw=JSON.stringify(next);render();e('notice').textContent=message;}
 function commit(next,message){persist(localStorage,next);adopt(next,message);}
