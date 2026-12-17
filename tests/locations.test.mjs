@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {stockByLocation} from '../inventario.mjs';
+import {filterProducts,stockByLocation} from '../inventario.mjs';
 
 test('sums all units exactly and counts alerts at and below the minimum',()=>{
  const max=Number.MAX_SAFE_INTEGER;
@@ -23,4 +23,16 @@ test('groups canonically equivalent names, treats names literally, and supports 
  assert.equal(groups.get('<img src=x>'),1n);
  assert.equal(groups.get('__proto__'),1n);
  assert.deepEqual(stockByLocation([]),[]);
+});
+
+test('filters by location in combination with search and alerts without changing the inventory',()=>{
+ const products=Object.freeze([
+  Object.freeze({location:'Almace\u0301n',sku:'A1',name:'Caja',stock:1,minimum:1}),
+  Object.freeze({location:'Almacén',sku:'A2',name:'Bolsa',stock:2,minimum:1}),
+  Object.freeze({location:'Almacén 2',sku:'A3',name:'Caja',stock:0,minimum:1}),
+ ]);
+ assert.deepEqual(filterProducts(products,{location:'Almacén'}).map(p=>p.sku),['A1','A2']);
+ assert.deepEqual(filterProducts(products,{location:'Almacén',query:'CAJA',onlyLow:true}).map(p=>p.sku),['A1']);
+ assert.deepEqual(filterProducts(products,{location:'ALMACÉN'}),[]);
+ assert.equal(stockByLocation(products).length,2);
 });
