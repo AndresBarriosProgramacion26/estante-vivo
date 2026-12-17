@@ -69,3 +69,18 @@ export function saveProductEdit(storage,expected,sku,fields,key='estante-vivo-v1
  persist(storage,next,key);
  return next;
 }
+
+// A threshold alert is inclusive; a purchase deficit is strictly below it.
+export function replenishmentPlan(products){
+ const rows=[];
+ let atThreshold=0,total=0n;
+ for(const {sku,name,location,stock,minimum} of products){
+  if(stock===minimum){atThreshold++;continue;}
+  if(stock>minimum)continue;
+  const missing=minimum-stock;
+  rows.push({sku,name,location,stock,minimum,missing});
+  total+=BigInt(missing);
+ }
+ rows.sort((a,b)=>b.missing-a.missing||(a.sku<b.sku?-1:a.sku>b.sku?1:0));
+ return {rows,atThreshold,total};
+}

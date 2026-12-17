@@ -7,3 +7,7 @@
 .row-edit{padding:.35rem .65rem;margin:0}
 #edit-context{overflow-wrap:anywhere}
 #edit-error:empty{display:none}
+.restock{margin-top:1rem;border-top:1px solid var(--line);padding-top:.5rem}
+.restock summary{min-height:44px;padding:.55rem .1rem;font-weight:700;color:var(--dark);cursor:pointer}
+.restock li{overflow-wrap:anywhere}
+.restock ul:empty{display:none}
