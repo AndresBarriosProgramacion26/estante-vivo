@@ -11,7 +11,7 @@ Prueba de restauración en navegador: `python tests/smoke.py` (Python con Playwr
 
 ## Historial y CSV
 
-Filtra por producto y por tipo. Los totales muestran entradas y salidas de todo el resultado. Se ven 12 al empezar y puedes mostrar más sin perder el filtro. **Descargar historial CSV** incluye todas las coincidencias, con fecha UTC, incluso las que aún no ves. El CSV es un reporte: para restaurar usa la copia JSON.
+Filtra por producto, tipo y fechas, con ambos días incluidos según la hora local del dispositivo. Puedes dejar cualquiera de las fechas vacía. Si el intervalo no es válido, corrígelo antes de descargar. Los totales muestran entradas y salidas de todo el resultado. Se ven 12 al empezar y puedes mostrar más sin perder el filtro. **Descargar historial CSV** incluye todas las coincidencias, con fecha UTC, incluso las que aún no ves. El CSV es un reporte: para restaurar usa la copia JSON.
 
 ## Editar un producto
 
