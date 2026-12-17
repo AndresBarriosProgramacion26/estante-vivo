@@ -1,5 +1,5 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {addProduct,blank,demo,filterProducts,low,move,persist,restore,encodeBackup,decodeBackup,backupLimit} from '../inventario.mjs';
+import {addProduct,blank,demo,filterProducts,low,move,persist,restore,encodeBackup,decodeBackup,backupLimit,replenishmentPlan} from '../inventario.mjs';
 const p={sku:' abc ',name:'Papel',location:'B01',minimum:'3',initial:'4'};
 test('valida cantidades y normaliza códigos únicos',()=>{const s=addProduct(blank(),p);assert.equal(s.products[0].sku,'ABC');assert.throws(()=>addProduct(s,{...p,sku:'abc'}),/existe/);assert.throws(()=>addProduct(blank(),{...p,initial:'1.5'}),/entera/);});
 test('registra movimientos y bloquea stock negativo',()=>{const before=addProduct(blank(),p);const after=move(move(before,{sku:'ABC',type:'entrada',quantity:'2'}),{sku:'ABC',type:'salida',quantity:'6'});assert.equal(before.products[0].stock,4);assert.equal(after.products[0].stock,0);assert.equal(after.movements.length,2);assert.throws(()=>move(after,{sku:'ABC',type:'salida',quantity:'1'}),/disponibles/);});
@@ -28,4 +28,25 @@ test('rechaza stock negativo, campos inesperados, SKU duplicado, movimiento hué
  const m={sku:'XYZ',type:'entrada',quantity:1,at:'2026-12-16T12:00:00.000Z'};
  assert.throws(()=>decodeBackup(broken({...state,movements:[m]})),/movimiento inválido/);
  assert.throws(()=>decodeBackup(broken({...state,movements:[{...m,sku:'ABC',at:'2026-02-30T12:00:00.000Z'}]})),/movimiento inválido/);
+});
+
+test('ordena la reposición por déficit, distingue el umbral y no altera el inventario',()=>{
+ const products=[
+  {sku:'B',stock:1,minimum:4},
+  {sku:'E',stock:8,minimum:1},
+  {sku:'A',stock:1,minimum:4},
+  {sku:'C',stock:0,minimum:5},
+  {sku:'D',stock:7,minimum:7},
+ ].map(product=>Object.freeze({name:'Ejemplo',location:'Bodega',...product}));
+ const {rows,atThreshold,total}=replenishmentPlan(Object.freeze(products));
+ assert.deepEqual(rows.map(r=>[r.sku,r.missing]),[['C',5],['A',3],['B',3]]);
+ assert.equal(atThreshold,1);
+ assert.equal(total,11n);
+ assert.deepEqual(replenishmentPlan([]),{rows:[],atThreshold:0,total:0n});
+});
+
+test('suma déficits grandes sin perder precisión',()=>{
+ const minimum=Number.MAX_SAFE_INTEGER;
+ const products=['A','B'].map(sku=>({sku,stock:0,minimum}));
+ assert.equal(replenishmentPlan(products).total,18014398509481982n);
 });
