@@ -30,7 +30,10 @@ with serve() as url, sync_playwright() as playwright:
     browser = playwright.chromium.launch(
         executable_path=os.environ.get("CHROMIUM_PATH"), args=["--no-sandbox"]
     )
-    context = browser.new_context(viewport={"width": int(os.getenv("VIEWPORT_WIDTH", "390")), "height": 900})
+    context = browser.new_context(
+        viewport={"width": int(os.getenv("VIEWPORT_WIDTH", "390")), "height": 900},
+        timezone_id="America/Bogota",
+    )
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -87,8 +90,10 @@ with serve() as url, sync_playwright() as playwright:
     expect(page.get_by_role("dialog")).to_be_visible()
     expect(page.get_by_role("button", name="Cancelar", exact=True)).to_be_focused()
     page.get_by_role("button", name="Cancelar", exact=True).press("Enter")
+    expect(file).to_be_focused()
     assert page.evaluate("localStorage.getItem('estante-vivo-v1')") == newer
     file.set_input_files({"name": "copia.json", "mimeType": "application/json", "buffer": copy})
+    expect(page.get_by_role("dialog")).to_be_visible()
     page.get_by_role("button", name="Reemplazar inventario").press("Enter")
     expect(page.locator("#backup-status")).to_contain_text("Copia restaurada")
     expect(page.locator("#moves")).to_have_text("1")
@@ -169,6 +174,38 @@ with serve() as url, sync_playwright() as playwright:
     page.reload()
     expect(page.locator("#products")).to_contain_text("Caja editada")
     expect(page.locator("#moves")).to_have_text("16")
+    page.evaluate("""() => {
+      const key='estante-vivo-v1', data=JSON.parse(localStorage.getItem(key));
+      const samples=['2026-12-17T04:59:59.000Z','2026-12-17T05:00:00.000Z',
+        '2026-12-18T04:59:59.000Z','2026-12-18T05:00:00.000Z'];
+      data.movements=data.movements.slice(0,4).map((m,i)=>({...m,at:samples[i]}));
+      localStorage.setItem(key,JSON.stringify(data));
+    }""")
+    page.reload()
+    storage_before_dates = page.evaluate("localStorage.getItem('estante-vivo-v1')")
+    start = page.get_by_label("Desde (inclusive)")
+    end = page.get_by_label("Hasta (inclusive)")
+    end.fill("2026-12-16")
+    expect(page.locator("#history li")).to_have_count(1)
+    start.fill("2026-12-17")
+    expect(page.locator("#history-error")).to_contain_text("fecha inicial")
+    expect(end).to_have_attribute("aria-invalid", "true")
+    expect(export).to_be_disabled()
+    end.fill("2026-12-17")
+    expect(page.locator("#history-error")).to_be_empty()
+    expect(start).to_have_attribute("aria-invalid", "false")
+    expect(page.locator("#history li")).to_have_count(2)
+    with page.expect_download() as result:
+        export.press("Enter")
+    with result.value.path().open(encoding="utf-8-sig", newline="") as handle:
+        date_rows = list(csv.DictReader(handle))
+    assert {r["Fecha UTC"] for r in date_rows} == {
+        "2026-12-17T05:00:00.000Z", "2026-12-18T04:59:59.000Z"
+    }
+    end.fill("")
+    expect(page.locator("#history li")).to_have_count(3)
+    assert page.evaluate("localStorage.getItem('estante-vivo-v1')") == storage_before_dates
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1280, "height": 900})
     page.locator("#replenishment summary").press("Enter")
     expect(page.locator("#replenishment-summary")).to_be_visible()

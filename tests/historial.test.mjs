@@ -19,3 +19,18 @@ test('exporta solo las filas filtradas, escapa comillas y trata fórmulas como t
  assert(csv.includes('"\' \u200b=1+2","\'＠Caja, ""Ñ""","entrada","2"'));
  assert.equal(csv.trimEnd().split('\r\n').length,2);
 });
+test('incluye los días locales completos y combina fecha, tipo y producto',()=>{
+ const midnight=new Date(2026,2,8).getTime();
+ const nextMidnight=new Date(2026,2,9).getTime();
+ const dated=[midnight-1,midnight,nextMidnight-1,nextMidnight].map((at,i)=>({
+  sku:i===2?'B':'A',type:i===2?'salida':'entrada',quantity:i+1,at:new Date(at).toISOString(),
+ }));
+ assert.deepEqual(historyReport(dated,'','',{from:'2026-03-08',to:'2026-03-08'}).rows,dated.slice(1,3));
+ assert.deepEqual(historyReport(dated,'B','salida',{from:'2026-03-08',to:'2026-03-08'}).rows,[dated[2]]);
+ assert.deepEqual(historyReport(dated,'','',{from:'2026-03-09'}).rows,[dated[3]]);
+ assert.deepEqual(historyReport(dated,'','',{to:'2026-03-07'}).rows,[dated[0]]);
+});
+test('no produce resultados cuando las fechas no existen o están invertidas',()=>{
+ for(const range of [{from:'2026-02-30'},{to:'hoy'},{from:'2026-12-17',to:'2026-12-16'}])
+  assert.deepEqual(historyReport(rows,'','',range),{rows:[],entries:0n,exits:0n,invalidRange:true});
+});

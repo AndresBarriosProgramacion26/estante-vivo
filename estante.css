@@ -11,3 +11,6 @@
 .restock summary{min-height:44px;padding:.55rem .1rem;font-weight:700;color:var(--dark);cursor:pointer}
 .restock li{overflow-wrap:anywhere}
 .restock ul:empty{display:none}
+.journal .twocol+.twocol{margin-top:.6rem}
+#history-error{color:#8d2b20;font-weight:650}
+#history-error:empty{margin:0}
