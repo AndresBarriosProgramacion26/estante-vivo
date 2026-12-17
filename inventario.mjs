@@ -18,7 +18,11 @@ export function move(state,{sku,type,quantity},at=new Date().toISOString()){
  return {products:state.products.map(x=>x.sku===sku?{...x,stock}:x),movements:[{sku,type,quantity:q,at},...state.movements]};
 }
 export const low=p=>p.stock<=p.minimum;
-export function filterProducts(products,{query='',onlyLow=false}={}){const q=query.trim().toLocaleLowerCase('es');return products.filter(p=>(!onlyLow||low(p))&&[p.sku,p.name,p.location].some(s=>s.toLocaleLowerCase('es').includes(q)));}
+export function filterProducts(products,{query='',onlyLow=false,location=''}={}){
+ const q=query.trim().toLocaleLowerCase('es'),selected=location.normalize('NFC');
+ return products.filter(p=>(!selected||p.location.normalize('NFC')===selected)&&
+  (!onlyLow||low(p))&&[p.sku,p.name,p.location].some(s=>s.toLocaleLowerCase('es').includes(q)));
+}
 export function demo(){return [['CAJ-01','Caja kraft mediana','A · 01',5,24],['CIN-02','Cinta de papel','A · 02',6,4],['ETQ-03','Etiqueta blanca','B · 01',10,10],['SOB-04','Sobre acolchado','B · 02',4,0]].reduce((s,[sku,name,location,minimum,initial])=>addProduct(s,{sku,name,location,minimum,initial}),blank());}
 export function restore(storage,key='estante-vivo-v1'){const raw=storage.getItem(key);if(raw===null)return blank();const v=JSON.parse(raw);
  if(!Array.isArray(v?.products)||!Array.isArray(v?.movements)||!v.products.every(p=>p&&['sku','name','location'].every(k=>typeof p[k]==='string')&&['stock','minimum'].every(k=>Number.isSafeInteger(p[k])&&p[k]>=0))||!v.movements.every(m=>m&&typeof m.sku==='string'&&['entrada','salida'].includes(m.type)&&Number.isSafeInteger(m.quantity)&&m.quantity>0&&Number.isFinite(Date.parse(m.at))))throw Error('No se pudo leer el inventario local.');return v;}

@@ -14,3 +14,7 @@
 .journal .twocol+.twocol{margin-top:.6rem}
 #history-error{color:#8d2b20;font-weight:650}
 #history-error:empty{margin:0}
+
+.toolbar>label{min-width:0}
+.toolbar select{max-width:100%}
+#stock-count{margin:.5rem 0;color:var(--dark)}
