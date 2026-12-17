@@ -14,3 +14,5 @@ Hitos: modificación del umbral y trazabilidad completa; historial filtrable y p
 **Existencias por ubicación:** inventario → abrir el resumen con teclado o ratón → leer referencias, total de unidades y cuántas referencias tienen alerta. La agrupación usa texto NFC y los totales enteros son exactos. Vista independiente de filtros, sin escritura nueva ni exportación. Usa la misma presentación de reposición y permite nombres largos sin desborde.
 
 **Descarga del plan:** botón secundario al final de la lista. Usa exactamente los faltantes visibles del plan completo y mantiene el orden; se deshabilita cuando no hay faltantes. El CSV local incluye encabezados en español, codificación UTF-8 y texto neutralizado para hojas de cálculo. No guarda cambios ni envía compras.
+
+**Filtro por ubicación:** selector nativo en Inventario, con ubicaciones vigentes en el mismo orden y agrupación del resumen. Combina selección exacta con texto y alerta, anuncia el conteo y conserva el estado vacío existente. Si la ubicación desaparece, vuelve a Todas las ubicaciones. Solo afecta la tabla y no se guarda.
