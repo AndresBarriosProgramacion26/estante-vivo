@@ -44,7 +44,11 @@ let locationProducts;
 function renderLocations(){
  if(locationProducts===state.products)return;
  locationProducts=state.products;
- const rows=stockByLocation(state.products);
+ const rows=stockByLocation(state.products),select=e('stock-location'),previous=select.value;
+ select.replaceChildren(new Option('Todas las ubicaciones',''));
+ for(const row of rows)if(row.location)select.append(new Option(row.location,row.location));
+ if(rows.some(row=>row.location===previous))select.value=previous;
+ select.disabled=select.options.length===1;
  e('location-summary').textContent=rows.length
   ?`${rows.length} ${rows.length===1?'ubicación registrada':'ubicaciones registradas'}.`
   :'Aún no hay ubicaciones. Registra un producto o carga el ejemplo.';
@@ -57,11 +61,17 @@ function renderLocations(){
  }
  e('location-rows').replaceChildren(items);
 }
-function render(){
- const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked});
- e('total').textContent=state.products.length;e('lows').textContent=state.products.filter(low).length;e('moves').textContent=state.movements.length;
+function renderStock(){
+ const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked,location:e('stock-location').value});
+ const count=`Mostrando ${rows.length} de ${state.products.length} referencias.`;
+ if(e('stock-count').textContent!==count)e('stock-count').textContent=count;
  e('empty').hidden=!!rows.length;e('empty').textContent=state.products.length?'No hay productos con estos filtros.':'Registra un producto o carga el ejemplo.';e('stocktable').hidden=!rows.length;
  e('products').replaceChildren(...rows.map(p=>{const tr=el('tr',''),name=el('th',p.name),badge=el('span',low(p)?'Por reponer':'Suficiente',low(p)?'badge warn':'badge'),td=el('td','');name.scope='row';name.append(el('small',p.sku));td.append(badge);const action=el('td',''),edit=el('button','Editar','outline row-edit');edit.type='button';edit.dataset.editSku=p.sku;edit.setAttribute('aria-label','Editar producto '+p.sku);edit.addEventListener('click',()=>openEditor(p));action.append(edit);tr.append(name,el('td',p.location),el('td',`${p.stock} / mín. ${p.minimum}`),td,action);return tr;}));
+}
+function render(){
+ renderLocations();
+ renderStock();
+ e('total').textContent=state.products.length;e('lows').textContent=state.products.filter(low).length;e('moves').textContent=state.movements.length;
  const current=e('pick').value;e('pick').replaceChildren(new Option('Selecciona un producto',''),...state.products.map(p=>new Option(`${p.sku} · ${p.name}`,p.sku)));if(state.products.some(p=>p.sku===current))e('pick').value=current;
  e('demo').hidden=!!state.products.length;e('movebtn').disabled=!state.products.length;
  const select=e('history-sku'),sku=select.value;
@@ -72,13 +82,12 @@ function render(){
  else if(sku)historyLimit=historyPageSize;
  renderHistory();
  renderReplenishment();
- renderLocations();
 }
 function adopt(next,message){state=next;loadedRaw=JSON.stringify(next);render();e('notice').textContent=message;}
 function commit(next,message){persist(localStorage,next);adopt(next,message);}
 function submit(id,error,fn,message){e(id).addEventListener('submit',event=>{event.preventDefault();e(error).textContent='';try{commit(fn(state,Object.fromEntries(new FormData(event.currentTarget))),message);if(id==='product')event.currentTarget.reset();else event.currentTarget.elements.quantity.value='';}catch(err){e(error).textContent=err instanceof DOMException?'No se pudo guardar en este navegador.':err.message;}});}
 submit('product','producterror',addProduct,'Producto guardado.');submit('movement','moveerror',move,'Movimiento registrado.');
-e('search').addEventListener('input',render);e('only').addEventListener('change',render);e('demo').addEventListener('click',()=>{if(!state.products.length)try{commit(demo(),'Ejemplo cargado.');e('stock').focus();}catch{e('storageerror').textContent='No se pudo guardar el ejemplo.';}});render();
+e('search').addEventListener('input',renderStock);e('only').addEventListener('change',renderStock);e('stock-location').addEventListener('change',renderStock);e('demo').addEventListener('click',()=>{if(!state.products.length)try{commit(demo(),'Ejemplo cargado.');e('stock').focus();}catch{e('storageerror').textContent='No se pudo guardar el ejemplo.';}});render();
 
 function resetHistoryPage(){historyLimit=historyPageSize;renderHistory();}
 for(const id of ['history-sku','history-type'])e(id).addEventListener('change',resetHistoryPage);

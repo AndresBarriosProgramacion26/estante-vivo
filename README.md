@@ -26,3 +26,5 @@ Pulsa **Descargar plan CSV** para llevarte el código, el producto, la ubicació
 ## Existencias por ubicación
 
 En **Inventario → Existencias por ubicación**, consulta referencias, unidades y alertas de reposición de cada ubicación. Incluye el inventario completo sin importar los filtros. Las ubicaciones se agrupan por el mismo texto (con la misma ortografía y uso de mayúsculas) y el resumen se actualiza tras guardar movimientos, editar o restaurar datos.
+
+Usa **Ubicación del inventario** para ver una sola ubicación. El selector se combina con Buscar y Solo por reponer, y muestra cuántas referencias coinciden. No cambia los totales, la reposición, el historial ni las copias. Si se edita o restaura el último producto de la ubicación seleccionada, vuelve a mostrar todas las ubicaciones.
