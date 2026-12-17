@@ -1,5 +1,5 @@
 import {historyReport,historyCsv} from './historial.mjs';
-import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,stockByLocation} from './inventario.mjs';
+import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,replenishmentCsv,stockByLocation} from './inventario.mjs';
 const e=id=>document.getElementById(id),storageKey='estante-vivo-v1';
 let state=blank(),loadedRaw;try{const raw=localStorage.getItem(storageKey);state=restore({getItem:()=>raw});loadedRaw=raw;}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
@@ -25,11 +25,13 @@ function renderHistory(){
  e('history-download').disabled=!rows.length;
  e('history-page').textContent=visible.length<rows.length?`Mostrando ${visible.length} de ${rows.length}`:'';
 }
-let replenishmentProducts;
+let replenishmentProducts,replenishmentRows=[];
 function renderReplenishment(){
  if(replenishmentProducts===state.products)return;
  replenishmentProducts=state.products;
  const {rows,atThreshold,total}=replenishmentPlan(state.products);
+ replenishmentRows=rows;
+ e('replenishment-download').disabled=!rows.length;
  const shortage=rows.length===0?'No faltan unidades para alcanzar los mínimos.':`${rows.length} ${rows.length===1?'referencia':'referencias'} · ${units.format(total)} u. por reponer.`;
  e('replenishment-summary').textContent=state.products.length
   ?[shortage,atThreshold?`${atThreshold} ${atThreshold===1?'referencia está':'referencias están'} justo en el umbral (la alerta sigue activa).`:''].filter(Boolean).join(' ')
@@ -84,6 +86,12 @@ for(const id of ['history-from','history-to'])e(id).addEventListener('input',res
 e('history-more').addEventListener('click',()=>{
  const firstNew=historyLimit;historyLimit+=historyPageSize;renderHistory();
  const row=e('history').children[firstNew];if(row){row.tabIndex=-1;row.focus();}
+});
+e('replenishment-download').addEventListener('click',()=>{
+ if(!replenishmentRows.length)return;
+ const url=URL.createObjectURL(new Blob([replenishmentCsv(replenishmentRows)],{type:'text/csv;charset=utf-8'}));
+ const link=el('a','');link.href=url;link.download='estante-vivo-reposicion.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ e('notice').textContent='Plan de reposición preparado para descargar.';
 });
 e('history-download').addEventListener('click',()=>{
  const {rows}=report();if(!rows.length)return;

@@ -1,3 +1,4 @@
+import {csvTable} from './csv.mjs';
 export const blank=()=>({products:[],movements:[]});
 const MAX=Number.MAX_SAFE_INTEGER;
 function count(v,min=0){const s=String(v??'').trim(),n=Number(s);if(!/^\d+$/.test(s)||!Number.isSafeInteger(n)||n<min)throw Error('Ingresa una cantidad entera válida.');return n;}
@@ -83,6 +84,12 @@ export function replenishmentPlan(products){
  }
  rows.sort((a,b)=>b.missing-a.missing||(a.sku<b.sku?-1:a.sku>b.sku?1:0));
  return {rows,atThreshold,total};
+}
+
+// The CSV uses the same ordered deficits the user sees in the plan.
+export function replenishmentCsv(rows){
+ const tuples=rows.map(({sku,name,location,stock,minimum,missing})=>[sku,name,location,stock,minimum,missing]);
+ return csvTable(['Código','Producto','Ubicación','Stock','Mínimo','Faltan'],tuples);
 }
 
 // Group the full inventory, keeping totals exact beyond Number.MAX_SAFE_INTEGER.
