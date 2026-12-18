@@ -1,5 +1,5 @@
 import {historyReport,historyCsv} from './historial.mjs';
-import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,replenishmentCsv,stockByLocation} from './inventario.mjs';
+import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,replenishmentCsv,stockByLocation,stockCsv} from './inventario.mjs';
 const e=id=>document.getElementById(id),storageKey='estante-vivo-v1';
 let state=blank(),loadedRaw;try{const raw=localStorage.getItem(storageKey);state=restore({getItem:()=>raw});loadedRaw=raw;}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
 function el(tag,content,cls){const n=document.createElement(tag);n.textContent=content;if(cls)n.className=cls;return n;}
@@ -61,8 +61,10 @@ function renderLocations(){
  }
  e('location-rows').replaceChildren(items);
 }
+const visibleStock=()=>filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked,location:e('stock-location').value});
 function renderStock(){
- const rows=filterProducts(state.products,{query:e('search').value,onlyLow:e('only').checked,location:e('stock-location').value});
+ const rows=visibleStock();
+ e('stock-download').disabled=!rows.length;
  const count=`Mostrando ${rows.length} de ${state.products.length} referencias.`;
  if(e('stock-count').textContent!==count)e('stock-count').textContent=count;
  e('empty').hidden=!!rows.length;e('empty').textContent=state.products.length?'No hay productos con estos filtros.':'Registra un producto o carga el ejemplo.';e('stocktable').hidden=!rows.length;
@@ -96,16 +98,23 @@ e('history-more').addEventListener('click',()=>{
  const firstNew=historyLimit;historyLimit+=historyPageSize;renderHistory();
  const row=e('history').children[firstNew];if(row){row.tabIndex=-1;row.focus();}
 });
+function downloadCsv(data,name){
+ const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));
+ const link=el('a','');link.href=url;link.download=name;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+e('stock-download').addEventListener('click',()=>{
+ const rows=visibleStock();if(!rows.length)return;
+ downloadCsv(stockCsv(rows),'estante-vivo-inventario.csv');
+ e('notice').textContent='Inventario filtrado preparado para descargar.';
+});
 e('replenishment-download').addEventListener('click',()=>{
  if(!replenishmentRows.length)return;
- const url=URL.createObjectURL(new Blob([replenishmentCsv(replenishmentRows)],{type:'text/csv;charset=utf-8'}));
- const link=el('a','');link.href=url;link.download='estante-vivo-reposicion.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ downloadCsv(replenishmentCsv(replenishmentRows),'estante-vivo-reposicion.csv');
  e('notice').textContent='Plan de reposición preparado para descargar.';
 });
 e('history-download').addEventListener('click',()=>{
  const {rows}=report();if(!rows.length)return;
- const url=URL.createObjectURL(new Blob([historyCsv(rows,state.products)],{type:'text/csv;charset=utf-8'}));
- const link=el('a','');link.href=url;link.download='estante-vivo-movimientos.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ downloadCsv(historyCsv(rows,state.products),'estante-vivo-movimientos.csv');
  e('notice').textContent='Historial filtrado preparado para descargar.';
 });
 
