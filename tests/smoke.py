@@ -316,9 +316,22 @@ with serve() as url, sync_playwright() as playwright:
         assert len(records) == 13
         assert records[-1] == {"Código":"TEST-12","Producto":"Producto ficticio 12","Movimientos":"1",
                                "Entradas":"0","Salidas":"1","Neto":"-1"}
+        more = grouped.get_by_role("button", name="Mostrar 12 productos más")
+        more.press("Enter")
+        expect(rows).to_have_count(13)
+        expect(rows.nth(12).get_by_role("rowheader")).to_be_focused()
+        expect(more).to_be_hidden()
+        expect(grouped.locator("#history-products-count")).to_have_text("13 productos con movimientos.")
+        with grouped.expect_download() as expanded:
+            summary_download.press("Enter")
+        assert expanded.value.path().read_bytes() == out.value.path().read_bytes()
+        grouped.locator("#history-type").select_option("salida")
+        expect(rows).to_have_count(12)
+        expect(more).to_be_visible()
         grouped.locator("#history-type").select_option("entrada")
         expect(summary_download).to_be_disabled()
         expect(grouped.locator("#history-products-region")).to_be_hidden()
+        expect(more).to_be_hidden()
         grouped.locator("#history-type").select_option("salida")
         grouped.locator("#history-sku").select_option("TEST-12")
         expect(rows).to_have_count(1)
