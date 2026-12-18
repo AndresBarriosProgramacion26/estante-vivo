@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {historyReport,historyCsv} from '../historial.mjs';
+import {historyReport,historyCsv,historyByProduct,historyByProductCsv} from '../historial.mjs';
 const t='2026-12-16T06:00:00-05:00';
 const rows=[{sku:'A',type:'entrada',quantity:9007199254740991,at:t},{sku:'A',type:'entrada',quantity:2,at:t},{sku:'A',type:'salida',quantity:1,at:t},{sku:'B',type:'salida',quantity:7,at:t}];
 test('usa ambos filtros y calcula totales exactos sin mutar el historial',()=>{
@@ -33,4 +33,25 @@ test('incluye los días locales completos y combina fecha, tipo y producto',()=>
 test('no produce resultados cuando las fechas no existen o están invertidas',()=>{
  for(const range of [{from:'2026-02-30'},{to:'hoy'},{from:'2026-12-17',to:'2026-12-16'}])
   assert.deepEqual(historyReport(rows,'','',range),{rows:[],entries:0n,exits:0n,invalidRange:true});
+});
+
+test('filtered movement summary groups by exact SKU and keeps signed integer totals exact',()=>{
+ const t=new Date(2026,11,1,12).toISOString();
+ const moves=[
+  {sku:'A',type:'entrada',quantity:Number.MAX_SAFE_INTEGER,at:t},
+  {sku:'A',type:'entrada',quantity:2,at:t},
+  {sku:'A',type:'salida',quantity:1,at:t},
+  {sku:'B',type:'salida',quantity:8,at:t},
+  {sku:'C',type:'entrada',quantity:5,at:new Date(2026,11,10,12).toISOString()}
+ ];
+ const report=historyReport(moves,'','',{from:'2026-12-01',to:'2026-12-01'});
+ const groups=historyByProduct(report.rows,[{sku:'A',name:'=no interpretar'},{sku:'B',name:'-texto'}]);
+ assert.deepEqual(groups,[
+  {sku:'A',name:'=no interpretar',count:3,entries:9007199254740993n,exits:1n,net:9007199254740992n},
+  {sku:'B',name:'-texto',count:1,entries:0n,exits:8n,net:-8n}
+ ]);
+ const output=historyByProductCsv(groups);
+ assert.ok(output.includes(`"A","'=no interpretar","3","9007199254740993","1","9007199254740992"`));
+ assert.ok(output.includes(`"B","'-texto","1","0","8","-8"`));
+ assert.deepEqual(historyByProduct([],[]),[]);
 });

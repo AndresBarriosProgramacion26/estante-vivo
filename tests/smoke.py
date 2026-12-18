@@ -285,6 +285,50 @@ with serve() as url, sync_playwright() as playwright:
         expect(plan.locator("#replenishment-summary")).to_contain_text("No faltan unidades")
         assert plan.evaluate("document.documentElement.scrollWidth === innerWidth")
         plan.close()
+    with browser.new_context(viewport={"width": int(os.getenv("VIEWPORT_WIDTH", "390")), "height": 900},
+                             timezone_id="America/Bogota") as grouped_context:
+        grouped = grouped_context.new_page()
+        grouped.on("pageerror", lambda error: errors.append(str(error)))
+        grouped.goto(url)
+        grouped.get_by_role("button", name="Cargar ejemplo").click()
+        grouped.evaluate('''() => {
+          const key='estante-vivo-v1';
+          const data=JSON.parse(localStorage.getItem(key));
+          const example=data.products[0];
+          data.products=Array.from({length:13},(_,i)=>({...example,sku:'TEST-'+i,name:'Producto ficticio '+i,stock:9}));
+          data.movements=data.products.map(p=>({sku:p.sku,quantity:1,type:'salida',at:'2026-12-02T15:00:00.000Z'}));
+          localStorage.setItem(key,JSON.stringify(data));
+        }''')
+        grouped.reload()
+        expect(grouped.locator("#moves")).to_have_text("13")
+        grouped.locator("#history-products summary").press("Enter")
+        expect(grouped.locator("#history-products summary")).to_be_focused()
+        rows = grouped.locator("#history-product-rows tr")
+        expect(rows).to_have_count(12)
+        expect(grouped.locator("#history-products-count")).to_contain_text("12 de 13")
+        summary_download = grouped.locator("#history-products-download")
+        before_summary = grouped.evaluate("localStorage.getItem('estante-vivo-v1')")
+        with grouped.expect_download() as out:
+            summary_download.press("Enter")
+        assert out.value.suggested_filename == "estante-vivo-movimientos-por-producto.csv"
+        with out.value.path().open(encoding="utf-8-sig", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        assert len(records) == 13
+        assert records[-1] == {"Código":"TEST-12","Producto":"Producto ficticio 12","Movimientos":"1",
+                               "Entradas":"0","Salidas":"1","Neto":"-1"}
+        grouped.locator("#history-type").select_option("entrada")
+        expect(summary_download).to_be_disabled()
+        expect(grouped.locator("#history-products-region")).to_be_hidden()
+        grouped.locator("#history-type").select_option("salida")
+        grouped.locator("#history-sku").select_option("TEST-12")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("TEST-12")
+        grouped.locator("#history-from").fill("2026-12-03")
+        grouped.locator("#history-to").fill("2026-12-02")
+        expect(summary_download).to_be_disabled()
+        expect(grouped.locator("#history-products-count")).to_contain_text("Corrige las fechas")
+        assert grouped.evaluate("document.documentElement.scrollWidth === innerWidth")
+        assert grouped.evaluate("localStorage.getItem('estante-vivo-v1')") == before_summary
     assert not errors, errors
     browser.close()
     print("Estante Vivo: archivo real, rechazo, cancelación, restauración, historial, reposición CSV y recarga")

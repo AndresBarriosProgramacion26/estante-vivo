@@ -1,4 +1,4 @@
-import {historyReport,historyCsv} from './historial.mjs';
+import {historyReport,historyCsv,historyByProduct,historyByProductCsv} from './historial.mjs';
 import {blank,addProduct,move,low,filterProducts,demo,restore,persist,backupLimit,decodeBackup,encodeBackup,saveProductEdit,replenishmentPlan,replenishmentCsv,stockByLocation,sortStock,stockCsv} from './inventario.mjs';
 const e=id=>document.getElementById(id),storageKey='estante-vivo-v1';
 let state=blank(),loadedRaw;try{const raw=localStorage.getItem(storageKey);state=restore({getItem:()=>raw});loadedRaw=raw;}catch{e('storageerror').textContent='No se pudo leer el inventario guardado.';}
@@ -10,6 +10,26 @@ function report(){
  const from=e('history-from'),to=e('history-to');
  if(from.validity.badInput||to.validity.badInput)return {rows:[],entries:0n,exits:0n,invalidRange:true};
  return historyReport(state.movements,e('history-sku').value,e('history-type').value,{from:from.value,to:to.value});
+}
+function renderHistoryProducts(rows,invalidRange){
+ const download=e('history-products-download');
+ download.disabled=!rows.length;
+ if(!e('history-products').open)return;
+ const groups=historyByProduct(rows,state.products);
+ const preview=groups.slice(0,12);
+ e('history-products-region').hidden=!preview.length;
+ e('history-products-count').textContent=invalidRange
+  ?'Corrige las fechas para ver el resumen.'
+  :!groups.length?'No hay productos con movimientos para estos filtros.'
+   :groups.length>12?`Mostrando 12 de ${groups.length} productos; el CSV incluye todos.`
+    :`${groups.length} ${groups.length===1?'producto':'productos'} con movimientos.`;
+ e('history-product-rows').replaceChildren(...preview.map(g=>{
+  const row=el('tr','');
+  const name=el('th',g.name?`${g.name} · ${g.sku}`:g.sku);
+  name.scope='row';row.append(name);
+  for(const value of [g.count,g.entries,g.exits,g.net])row.append(el('td',units.format(value)));
+  return row;
+ }));
 }
 function renderHistory(){
  const {rows,entries,exits,invalidRange}=report();
@@ -23,6 +43,7 @@ function renderHistory(){
  e('nomovement').textContent=state.movements.length?'No hay movimientos con estos filtros.':'No hay movimientos registrados.';
  e('history-more').hidden=visible.length>=rows.length;
  e('history-download').disabled=!rows.length;
+ renderHistoryProducts(rows,invalidRange);
  e('history-page').textContent=visible.length<rows.length?`Mostrando ${visible.length} de ${rows.length}`:'';
 }
 let replenishmentProducts,replenishmentRows=[];
@@ -125,6 +146,17 @@ e('history-download').addEventListener('click',()=>{
  const {rows}=report();if(!rows.length)return;
  downloadCsv(historyCsv(rows,state.products),'estante-vivo-movimientos.csv');
  e('notice').textContent='Historial filtrado preparado para descargar.';
+});
+
+e('history-products').addEventListener('toggle',()=>{
+ if(e('history-products').open){
+  const {rows,invalidRange}=report();renderHistoryProducts(rows,invalidRange);
+ }
+});
+e('history-products-download').addEventListener('click',()=>{
+ const {rows}=report();if(!rows.length)return;
+ downloadCsv(historyByProductCsv(historyByProduct(rows,state.products)),'estante-vivo-movimientos-por-producto.csv');
+ e('notice').textContent='Resumen por producto preparado para descargar.';
 });
 
 let pendingRestore=null, restoreAttempt=0;
