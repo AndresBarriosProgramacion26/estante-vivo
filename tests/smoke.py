@@ -217,6 +217,8 @@ with serve() as url, sync_playwright() as playwright:
         plan.locator("#replenishment summary").press("Enter")
         download = plan.get_by_role("button", name="Descargar plan CSV")
         expect(download).to_be_disabled()
+        snapshot = plan.get_by_role("button", name="Descargar inventario filtrado CSV")
+        expect(snapshot).to_be_disabled()
         plan.get_by_role("button", name="Cargar ejemplo").click()
         storage_before_filters = plan.evaluate("localStorage.getItem('estante-vivo-v1')")
         location = plan.get_by_label("Ubicación del inventario")
@@ -228,6 +230,7 @@ with serve() as url, sync_playwright() as playwright:
         plan.get_by_label("Solo por reponer").check()
         expect(plan.locator("#stock-count")).to_have_text("Mostrando 0 de 4 referencias.")
         expect(plan.locator("#empty")).to_be_visible()
+        expect(snapshot).to_be_disabled()
         plan.get_by_label("Solo por reponer").uncheck()
         assert plan.evaluate("localStorage.getItem('estante-vivo-v1')") == storage_before_filters
         plan.get_by_role("button",name="Editar producto CAJ-01").click()
@@ -240,6 +243,15 @@ with serve() as url, sync_playwright() as playwright:
         expect(plan.locator("#products tr")).to_have_count(1)
         expect(plan.locator("#replenishment-rows li")).to_have_count(2)
         before = plan.evaluate("localStorage.getItem('estante-vivo-v1')")
+        with plan.expect_download() as stock_output:
+            snapshot.press("Enter")
+        assert stock_output.value.suggested_filename == "estante-vivo-inventario.csv"
+        with stock_output.value.path().open(encoding="utf-8-sig", newline="") as stream:
+            records = list(csv.DictReader(stream))
+        assert len(records) == 1
+        assert records[0] == {"Código": "CAJ-01", "Producto": "Caja kraft mediana",
+                              "Ubicación": "C · 99", "Stock": "24", "Mínimo": "5",
+                              "Estado": "Suficiente"}
         with plan.expect_download() as output:
             download.press("Enter")
         assert output.value.suggested_filename == "estante-vivo-reposicion.csv"

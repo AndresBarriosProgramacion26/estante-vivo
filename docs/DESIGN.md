@@ -16,3 +16,5 @@ Hitos: modificación del umbral y trazabilidad completa; historial filtrable y p
 **Descarga del plan:** botón secundario al final de la lista. Usa exactamente los faltantes visibles del plan completo y mantiene el orden; se deshabilita cuando no hay faltantes. El CSV local incluye encabezados en español, codificación UTF-8 y texto neutralizado para hojas de cálculo. No guarda cambios ni envía compras.
 
 **Filtro por ubicación:** selector nativo en Inventario, con ubicaciones vigentes en el mismo orden y agrupación del resumen. Combina selección exacta con texto y alerta, anuncia el conteo y conserva el estado vacío existente. Si la ubicación desaparece, vuelve a Todas las ubicaciones. Solo afecta la tabla y no se guarda.
+
+**Exportación de existencias:** Inventario → búsqueda/ubicación/alerta → conteo y tabla → descarga local de esas mismas filas en su orden. Sin coincidencias, el botón queda deshabilitado. Comparte el formateador CSV con los otros reportes; no altera estado, movimientos ni respaldo.

@@ -28,3 +28,7 @@ Pulsa **Descargar plan CSV** para llevarte el código, el producto, la ubicació
 En **Inventario → Existencias por ubicación**, consulta referencias, unidades y alertas de reposición de cada ubicación. Incluye el inventario completo sin importar los filtros. Las ubicaciones se agrupan por el mismo texto (con la misma ortografía y uso de mayúsculas) y el resumen se actualiza tras guardar movimientos, editar o restaurar datos.
 
 Usa **Ubicación del inventario** para ver una sola ubicación. El selector se combina con Buscar y Solo por reponer, y muestra cuántas referencias coinciden. No cambia los totales, la reposición, el historial ni las copias. Si se edita o restaura el último producto de la ubicación seleccionada, vuelve a mostrar todas las ubicaciones.
+
+## Exportar existencias
+
+**Descargar inventario filtrado CSV** guarda una fila por referencia visible con código, nombre, ubicación, stock, mínimo y estado. Combina los filtros actuales; quítalos para exportar todo. Si no hay coincidencias, se deshabilita. No guarda cambios ni sustituye la copia JSON. Para conservar los ceros iniciales, importa el código como texto.
