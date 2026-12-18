@@ -27,3 +27,20 @@ export function historyCsv(rows,products){
  const tuples=rows.map(m=>[new Date(m.at).toISOString(),m.sku,names.get(m.sku)??'',m.type,m.quantity]);
  return csvTable(['Fecha UTC','Código','Producto','Tipo','Cantidad'],tuples);
 }
+
+export function historyByProduct(rows,products){
+ const names=new Map(products.map(p=>[p.sku,p.name]));
+ const groups=new Map();
+ for(const {sku,type,quantity} of rows){
+  if(!groups.has(sku))groups.set(sku,{sku,name:names.get(sku)??'',count:0,entries:0n,exits:0n,net:0n});
+  const group=groups.get(sku),amount=BigInt(quantity);
+  group.count++;
+  if(type==='entrada'){group.entries+=amount;group.net+=amount;}
+  else{group.exits+=amount;group.net-=amount;}
+ }
+ const sort=new Intl.Collator('es-CO',{numeric:true});
+ return [...groups.values()].sort((a,b)=>b.count-a.count||sort.compare(a.sku,b.sku));
+}
+export function historyByProductCsv(groups){
+ return csvTable(['Código','Producto','Movimientos','Entradas','Salidas','Neto'],groups.map(p=>[p.sku,p.name,p.count,p.entries,p.exits,p.net]));
+}

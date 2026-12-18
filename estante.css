@@ -18,3 +18,8 @@
 .toolbar>label{min-width:0}
 .toolbar select{max-width:100%}
 #stock-count{margin:.5rem 0;color:var(--dark)}
+
+#history-products-region[hidden]{display:none}
+#history-products-region th[scope=row]{white-space:normal;overflow-wrap:anywhere}
+#history-products-region td{text-align:right;font-variant-numeric:tabular-nums}
+#history-products-download{margin-top:.7rem}

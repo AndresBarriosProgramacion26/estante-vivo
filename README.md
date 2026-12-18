@@ -36,3 +36,7 @@ Usa **Ubicación del inventario** para ver una sola ubicación. El selector se c
 ## Ordenar el inventario
 
 En **Orden del inventario**, muestra las referencias por nombre o por cantidad de stock, de menor a mayor o al revés. Los empates conservan el orden original. Busca y filtra como siempre: el CSV de existencias respeta el orden y los filtros de la tabla. **Registro original** recupera el orden de alta sin modificar movimientos, datos ni copias.
+
+## Resumir movimientos por producto
+
+Abre **Historial de movimientos → Movimientos por producto**. Para cada referencia calcula el número de movimientos, entradas, salidas y el neto (entradas menos salidas) con los filtros activos. El neto no incluye el stock inicial y no representa las existencias disponibles. La tabla muestra hasta 12 referencias, de mayor a menor número de movimientos. **Descargar resumen por producto CSV** incluye todas las referencias del resultado; no cambia el CSV de movimientos individuales, la copia JSON ni los datos.
