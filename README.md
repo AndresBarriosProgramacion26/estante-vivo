@@ -32,3 +32,7 @@ Usa **Ubicación del inventario** para ver una sola ubicación. El selector se c
 ## Exportar existencias
 
 **Descargar inventario filtrado CSV** guarda una fila por referencia visible con código, nombre, ubicación, stock, mínimo y estado. Combina los filtros actuales; quítalos para exportar todo. Si no hay coincidencias, se deshabilita. No guarda cambios ni sustituye la copia JSON. Para conservar los ceros iniciales, importa el código como texto.
+
+## Ordenar el inventario
+
+En **Orden del inventario**, muestra las referencias por nombre o por cantidad de stock, de menor a mayor o al revés. Los empates conservan el orden original. Busca y filtra como siempre: el CSV de existencias respeta el orden y los filtros de la tabla. **Registro original** recupera el orden de alta sin modificar movimientos, datos ni copias.
