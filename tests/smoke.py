@@ -221,6 +221,23 @@ with serve() as url, sync_playwright() as playwright:
         expect(snapshot).to_be_disabled()
         plan.get_by_role("button", name="Cargar ejemplo").click()
         storage_before_filters = plan.evaluate("localStorage.getItem('estante-vivo-v1')")
+        order = plan.get_by_label("Orden del inventario")
+        header = plan.get_by_role("columnheader", name="Stock", exact=True)
+        order.press("End")
+        expect(order).to_be_focused()
+        expect(header).to_have_attribute("aria-sort", "descending")
+        expect(plan.locator("#products th small")).to_have_text(["CAJ-01", "ETQ-03", "CIN-02", "SOB-04"])
+        order.press("ArrowUp")
+        expect(header).to_have_attribute("aria-sort", "ascending")
+        expect(plan.locator("#products th small")).to_have_text(["SOB-04", "CIN-02", "ETQ-03", "CAJ-01"])
+        plan.get_by_label("Solo por reponer").check()
+        with plan.expect_download() as sorted_output:
+            snapshot.press("Enter")
+        with sorted_output.value.path().open(encoding="utf-8-sig", newline="") as stream:
+            assert [r["Código"] for r in csv.DictReader(stream)] == ["SOB-04", "CIN-02", "ETQ-03"]
+        plan.get_by_label("Solo por reponer").uncheck()
+        order.press("Home")
+        expect(plan.locator("#products th small")).to_have_text(["CAJ-01", "CIN-02", "ETQ-03", "SOB-04"])
         location = plan.get_by_label("Ubicación del inventario")
         location.press("Home")
         location.press("ArrowDown")
