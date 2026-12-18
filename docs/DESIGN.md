@@ -18,3 +18,5 @@ Hitos: modificación del umbral y trazabilidad completa; historial filtrable y p
 **Filtro por ubicación:** selector nativo en Inventario, con ubicaciones vigentes en el mismo orden y agrupación del resumen. Combina selección exacta con texto y alerta, anuncia el conteo y conserva el estado vacío existente. Si la ubicación desaparece, vuelve a Todas las ubicaciones. Solo afecta la tabla y no se guarda.
 
 **Exportación de existencias:** Inventario → búsqueda/ubicación/alerta → conteo y tabla → descarga local de esas mismas filas en su orden. Sin coincidencias, el botón queda deshabilitado. Comparte el formateador CSV con los otros reportes; no altera estado, movimientos ni respaldo.
+
+**Orden de existencias:** selector accesible de orden de alta, nombre o unidades en ambos sentidos. El encabezado activo comunica la dirección a lectores de pantalla y el foco permanece en el selector. La tabla y su CSV comparten los mismos filtros y orden estable; no cambian el historial, la reposición ni la copia JSON. Probar dos anchos, teclado y archivo descargado.

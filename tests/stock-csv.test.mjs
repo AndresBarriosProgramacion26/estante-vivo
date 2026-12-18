@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {filterProducts,stockCsv} from '../inventario.mjs';
+import {filterProducts,sortStock,stockCsv} from '../inventario.mjs';
 
 test('inventory export uses only matching rows and quotes commercial text',()=>{
  const products=[
@@ -18,4 +18,21 @@ test('inventory export uses only matching rows and quotes commercial text',()=>{
  assert.deepEqual(lines.slice(1,-1),rows.map(p=>p.sku==='001'?normal:prefixed));
  assert.equal(rows.length,2);
  assert.equal(JSON.stringify(products),before);
+});
+
+test('sorts only matching rows without changing registration order or ties',()=>{
+ const products=Object.freeze([
+  {sku:'B',name:'Caja 10',location:'A',stock:10,minimum:12},
+  {sku:'A',name:'Caja 2',location:'A',stock:2,minimum:4},
+  {sku:'C',name:'Caja 20',location:'A',stock:2,minimum:3},
+  {sku:'D',name:'Caja 1',location:'B',stock:0,minimum:5}
+ ]);
+ const rows=Object.freeze(filterProducts(products,{query:'caja',location:'A',onlyLow:true}));
+ const ids=list=>list.map(p=>p.sku);
+ assert.deepEqual(ids(sortStock(rows,'name')),['A','B','C']);
+ assert.deepEqual(ids(sortStock(rows,'stock-up')),['A','C','B']);
+ assert.deepEqual(ids(sortStock(rows,'stock-down')),['B','A','C']);
+ assert.deepEqual(ids(sortStock(rows,'unrecognized')),['B','A','C']);
+ assert.deepEqual(ids(products),['B','A','C','D']);
+ assert.deepEqual(stockCsv(sortStock(rows,'stock-up')).split('\r\n').slice(1).filter(Boolean).map(line=>line.split(",")[0]),['"A"','"C"','"B"']);
 });

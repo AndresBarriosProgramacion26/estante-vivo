@@ -23,6 +23,13 @@ export function filterProducts(products,{query='',onlyLow=false,location=''}={})
  return products.filter(p=>(!selected||p.location.normalize('NFC')===selected)&&
   (!onlyLow||low(p))&&[p.sku,p.name,p.location].some(s=>s.toLocaleLowerCase('es').includes(q)));
 }
+const productName=new Intl.Collator('es-CO',{sensitivity:'base',numeric:true});
+export function sortStock(rows,order){
+ const compare=order==='name'?(a,b)=>productName.compare(a.name,b.name)
+  :order==='stock-up'?(a,b)=>a.stock-b.stock
+  :order==='stock-down'?(a,b)=>b.stock-a.stock:null;
+ return compare?[...rows].sort(compare):rows;
+}
 export function stockCsv(rows){
  return csvTable(['Código','Producto','Ubicación','Stock','Mínimo','Estado'],
   rows.map(p=>[p.sku,p.name,p.location,p.stock,p.minimum,low(p)?'Por reponer':'Suficiente']));
